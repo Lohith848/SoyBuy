@@ -33,7 +33,7 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
   const [uploadSuccess, setUploadSuccess] = useState<UploadRecord | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleFileSelected = async (selectedFile: File) => {
+  const handleFileSelected = async (selectedFile: File, selectedKind = kind) => {
     if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
       setErrorMsg('Only CSV format files (.csv) are supported for database ingestion.');
       return;
@@ -42,10 +42,14 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
     setFile(selectedFile);
     setErrorMsg(null);
     setUploadSuccess(null);
+    setValidationResult(null);
     setValidating(true);
 
     try {
-      const res = await validateUploadCSV(selectedFile, kind);
+      // Pass the kind explicitly: during a select onChange, React state has not
+      // updated yet, so a handler that reads `kind` would validate with the
+      // previous dataset's schema (e.g. prices instead of pipeline).
+      const res = await validateUploadCSV(selectedFile, selectedKind);
       setValidationResult(res);
     } catch (err: any) {
       setErrorMsg(err.message || 'Validation failed. Please verify CSV column headers.');
@@ -120,8 +124,9 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
           value={kind}
           disabled={uploading}
           onChange={(e) => {
-            setKind(e.target.value);
-            if (file) handleFileSelected(file);
+            const nextKind = e.target.value;
+            setKind(nextKind);
+            if (file) void handleFileSelected(file, nextKind);
           }}
         >
           {SUPPORTED_CSV_KINDS.map((k) => (
