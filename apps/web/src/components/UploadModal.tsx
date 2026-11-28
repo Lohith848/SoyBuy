@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -23,10 +23,20 @@ interface UploadModalProps {
   onUploadSuccess: (record: UploadRecord) => void;
 }
 
+// Common operational filenames should select their matching contract instead of
+// silently being validated against the initial `prices` selection.
+function kindFromFilename(filename: string): string | undefined {
+  const basename = filename.split(/[\\/]/).pop()?.toLowerCase() ?? '';
+  const stem = basename.replace(/\.csv$/i, '').replace(/[\s-]+/g, '_');
+  return SUPPORTED_CSV_KINDS.find((kind) => kind.id === stem)?.id;
+}
+
 export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalProps) {
   const [kind, setKind] = useState<string>('prices');
   const [file, setFile] = useState<File | null>(null);
+  const [validatedKind, setValidatedKind] = useState<string | null>(null);
 
+  const validationRequest = useRef(0);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState<UploadValidationResult | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -39,34 +49,40 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
       return;
     }
 
+    const requestId = ++validationRequest.current;
     setFile(selectedFile);
     setErrorMsg(null);
     setUploadSuccess(null);
     setValidationResult(null);
+    setValidatedKind(null);
     setValidating(true);
 
     try {
-      // Pass the kind explicitly: during a select onChange, React state has not
-      // updated yet, so a handler that reads `kind` would validate with the
-      // previous dataset's schema (e.g. prices instead of pipeline).
-      const res = await validateUploadCSV(selectedFile, selectedKind);
-      setValidationResult(res);
+      const result = await validateUploadCSV(selectedFile, selectedKind);
+      // Ignore a slower response if the user selected another file or dataset.
+      if (requestId === validationRequest.current) {
+        setValidationResult(result);
+        setValidatedKind(selectedKind);
+      }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Validation failed. Please verify CSV column headers.');
-      setValidationResult(null);
+      if (requestId === validationRequest.current) {
+        setErrorMsg(err.message || 'Validation failed. Please verify CSV column headers.');
+        setValidationResult(null);
+      }
     } finally {
-      setValidating(false);
+      if (requestId === validationRequest.current) setValidating(false);
     }
   };
 
   const handleCommitImport = async () => {
-    if (!file) return;
+    if (!file || !validatedKind || validating || validatedKind !== kind) return;
 
     setUploading(true);
     setErrorMsg(null);
 
     try {
-      const record = await uploadCSV(file, kind, 'partial');
+      // Use the same kind whose schema was successfully validated.
+      const record = await uploadCSV(file, validatedKind, 'partial');
       setUploadSuccess(record);
 
       addNotification({
@@ -84,10 +100,13 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
   };
 
   const handleReset = () => {
+    validationRequest.current += 1;
     setFile(null);
     setValidationResult(null);
+    setValidatedKind(null);
     setUploadSuccess(null);
     setErrorMsg(null);
+    setValidating(false);
   };
 
   return (
@@ -105,7 +124,7 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
             <Button
               variant="primary"
               loading={uploading}
-              disabled={validationResult.valid_rows === 0}
+              disabled={validating || validationResult.valid_rows === 0 || validatedKind !== kind}
               onClick={handleCommitImport}
               icon={Database}
             >
@@ -137,7 +156,15 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
         </select>
       </div>
 
-      {!file && <UploadDropzone onFileSelect={handleFileSelected} />}
+      {!file && (
+        <UploadDropzone
+          onFileSelect={(selectedFile) => {
+            const detectedKind = kindFromFilename(selectedFile.name);
+            if (detectedKind) setKind(detectedKind);
+            void handleFileSelected(selectedFile, detectedKind ?? kind);
+          }}
+        />
+      )}
 
       {validating && (
         <div
