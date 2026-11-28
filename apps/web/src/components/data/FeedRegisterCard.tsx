@@ -6,6 +6,7 @@ import { SeriesStatus } from '../../lib/types';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
+import { IS_DEMO_MODE } from '../../lib/demo';
 
 interface FeedRegisterCardProps {
   seriesStatus: SeriesStatus[];
@@ -23,6 +24,11 @@ export function FeedRegisterCard({
       title="Active Market Price Feeds & Operational Series"
       eyebrow="VERIFIED SOURCE REGISTER · PS-035 DATA FEEDS"
       intro="Continuous tracking of domestic Mandi prices (Agmarknet), international CBOT soybean futures, and RBI/ECB exchange rates."
+      badge={
+        IS_DEMO_MODE ? (
+          <span className="badge badge-amber">DEMO MODE – Synthetic Data</span>
+        ) : undefined
+      }
       actions={
         <Button
           variant="primary"

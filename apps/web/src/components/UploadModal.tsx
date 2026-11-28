@@ -16,6 +16,7 @@ import { Modal } from './ui/Modal';
 import { Button } from './ui/Button';
 import { UploadDropzone } from './modals/UploadDropzone';
 import { UploadPreviewTable } from './modals/UploadPreviewTable';
+import { IS_DEMO_MODE } from '../lib/demo';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -113,7 +114,26 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Enterprise CSV Upload Pipeline"
+      title={
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span>Enterprise CSV Upload Pipeline</span>
+          {IS_DEMO_MODE && (
+            <span
+              style={{
+                fontSize: '11px',
+                background: '#fef3c7',
+                color: '#92400e',
+                border: '1px solid #fde68a',
+                padding: '2px 8px',
+                borderRadius: '12px',
+                fontWeight: 600,
+              }}
+            >
+              DEMO MODE – Synthetic Data
+            </span>
+          )}
+        </div>
+      }
       maxWidth="640px"
       actions={
         file && validationResult && !uploadSuccess ? (

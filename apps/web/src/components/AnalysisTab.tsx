@@ -6,9 +6,11 @@ import { ForecastData } from '../lib/types';
 import { triggerForecast } from '../lib/api';
 import { fmtINRPerT } from '../lib/format';
 import { addNotification } from '../lib/notifications';
+import { IS_DEMO_MODE } from '../lib/demo';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
+import { DemoTrainingModal } from './demo/DemoTrainingModal';
 
 interface AnalysisTabProps {
   forecast: ForecastData | null;
@@ -19,8 +21,13 @@ interface AnalysisTabProps {
 export function AnalysisTab({ forecast, seasonality, onForecastRetrained }: AnalysisTabProps) {
   const [retraining, setRetraining] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState('DOM_SOY_BENCH');
+  const [demoTrainingOpen, setDemoTrainingOpen] = useState(false);
 
   const handleRetrain = async () => {
+    if (IS_DEMO_MODE) {
+      setDemoTrainingOpen(true);
+      return;
+    }
     setRetraining(true);
     try {
       const updated = await triggerForecast(selectedTarget);
@@ -45,14 +52,66 @@ export function AnalysisTab({ forecast, seasonality, onForecastRetrained }: Anal
   const seasonalIndices = Array.isArray(seasonality?.monthly_seasonal_indices)
     ? seasonality.monthly_seasonal_indices
     : [];
+  const demoMetrics = forecast?.metrics;
 
   return (
     <div style={{ display: 'grid', gap: '16px' }}>
+      {/* ─── DEMO TRAINING MODAL ─────────────────────────── */}
+      {IS_DEMO_MODE && (
+        <DemoTrainingModal
+          open={demoTrainingOpen}
+          onComplete={(updated) => {
+            onForecastRetrained(updated);
+            addNotification({
+              title: 'Forecast Retrained (DEMO)',
+              message: 'XGBoost-Ensemble simulation complete · MAE 94.3 · MAPE 1.96% · R² 0.943',
+              type: 'success',
+            });
+          }}
+          onClose={() => setDemoTrainingOpen(false)}
+        />
+      )}
+
+      {/* ─── DEMO MODEL METRICS ───────────────────────────── */}
+      {IS_DEMO_MODE && demoMetrics && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: '12px',
+          }}
+        >
+          {[
+            { label: 'MAE', value: `${demoMetrics.mae.toFixed(1)} INR/t`, color: '#1f241a' },
+            { label: 'RMSE', value: `${demoMetrics.rmse.toFixed(1)} INR/t`, color: '#1f241a' },
+            { label: 'MAPE', value: `${demoMetrics.mape.toFixed(2)}%`, color: '#4f6b3e' },
+            { label: 'R²', value: `${demoMetrics.r2.toFixed(3)}`, color: '#4f6b3e' },
+          ].map((m) => (
+            <div
+              key={m.label}
+              style={{
+                background: '#fafbf8',
+                border: '1px solid #e7e9df',
+                borderRadius: 8,
+                padding: '14px 16px',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: 10, color: '#727a6c', fontWeight: 700, letterSpacing: '0.08em', marginBottom: 4 }}>
+                MODEL {m.label}
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: m.color }}>{m.value}</div>
+              <div style={{ fontSize: 10, color: '#adb3a6', marginTop: 2 }}>XGBoost-Ensemble · 5-fold CV</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* ─── FORECAST CONTROL BAR ─────────────────────────── */}
       <Card
         title="12-Week Quantile Price Forecast (p10 / p50 / p90)"
         eyebrow={`${(forecast?.model_name || 'MODEL').toUpperCase()} · POINT-IN-TIME`}
-        intro={`Target: ${forecast?.target || selectedTarget} · Model: ${forecast?.model_name?.toUpperCase() || '—'} · Origin Date: ${forecast?.origin_date || 'Current'}. Bands are the server's calibrated p10/p50/p90 output.`}
+        intro={`Target: ${forecast?.target || selectedTarget} · Model: ${forecast?.model_name?.toUpperCase() || '—'} · Origin Date: ${forecast?.origin_date || 'Current'}. Bands are the server's calibrated p10/p50/p90 output.${IS_DEMO_MODE ? ' ⚠ DEMO SYNTHETIC DATA' : ''}`}
         actions={
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <select
@@ -71,7 +130,7 @@ export function AnalysisTab({ forecast, seasonality, onForecastRetrained }: Anal
               onClick={handleRetrain}
               icon={RefreshCw}
             >
-              {retraining ? 'Retraining…' : 'Retrain Model'}
+              {IS_DEMO_MODE ? '▶ Simulate Training' : retraining ? 'Retraining…' : 'Retrain Model'}
             </Button>
           </div>
         }

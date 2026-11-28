@@ -6,10 +6,12 @@ import { BacktestSummary } from '../lib/types';
 import { runBacktest, fetchBacktestSummary } from '../lib/api';
 import { fmtINR, fmtINRPerT, fmtCr } from '../lib/format';
 import { addNotification } from '../lib/notifications';
+import { IS_DEMO_MODE } from '../lib/demo';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { MetricCard } from './ui/MetricCard';
 import { EmptyState } from './ui/EmptyState';
+import { DemoBacktestReplay } from './demo/DemoBacktestReplay';
 
 interface BacktestTabProps {
   summary: BacktestSummary | null;
@@ -41,11 +43,13 @@ export function BacktestTab({ summary, onSummaryUpdated }: BacktestTabProps) {
   };
 
   const strategies = summary?.strategies || [];
-  const soybuy = strategies.find((s) => s.strategy === 'soybuy');
-  const baseline = strategies.find((s) => s.strategy === 'reorder_point');
+  const soybuy = strategies.find((s) => s.strategy === 'soybuy' || s.strategy === 'soybuy_milp');
+  const baseline = strategies.find((s) => s.strategy === 'reorder_point' || s.strategy === 'fixed_reorder');
 
   return (
     <div style={{ display: 'grid', gap: '16px' }}>
+      {/* ─── DEMO REPLAY ANIMATION ──────────────────────────── */}
+      {IS_DEMO_MODE && <DemoBacktestReplay />}
       <Card
         title="Strategy Performance Comparison (Zero Lookahead Bias)"
         eyebrow="HISTORICAL REPLAY · WALK-FORWARD SIMULATION"

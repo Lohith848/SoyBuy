@@ -4,13 +4,16 @@ import React, { useState } from 'react';
 import {
   Bell,
   ChevronDown,
+  Database,
   FileText,
   LogOut,
   Menu,
   RefreshCw,
+  Sparkles,
   User,
 } from 'lucide-react';
 import { UserProfile } from '../lib/supabase';
+import { useWorkspaceMode } from '../lib/demo';
 
 interface HeaderProps {
   user: UserProfile | null;
@@ -38,6 +41,7 @@ export function Header({
   onToggleMobileMenu,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isDemo, switchMode } = useWorkspaceMode();
 
   const getInitials = (name?: string) => {
     if (!name) return 'U';
@@ -60,13 +64,81 @@ export function Header({
           </button>
         )}
         <div className="topbar-title">SoyBuy Procurement Engine</div>
-        <span className="badge badge-green">
-          <span className="pulse-dot" />
-          Live Postgres Telemetry
-        </span>
+        {isDemo ? (
+          <span className="badge badge-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span className="pulse-dot" style={{ background: '#d97706' }} />
+            Demo Workspace · Synthetic Data
+          </span>
+        ) : (
+          <span className="badge badge-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span className="pulse-dot" />
+            Real Workspace · Live Database
+          </span>
+        )}
       </div>
 
       <div className="topbar-right">
+        {/* Workspace Switcher: Real vs Demo */}
+        <div
+          className="workspace-switcher"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            background: '#eaeee4',
+            border: '1px solid #d4d9cb',
+            borderRadius: '20px',
+            padding: '2px',
+            marginRight: '6px',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => switchMode('real')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '4px 10px',
+              fontSize: '11px',
+              fontWeight: !isDemo ? 700 : 500,
+              borderRadius: '16px',
+              border: 'none',
+              background: !isDemo ? '#fff' : 'transparent',
+              color: !isDemo ? '#27381e' : '#727a6c',
+              boxShadow: !isDemo ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+            title="Switch to Real Workspace (connected to PostgreSQL database)"
+          >
+            <Database size={12} style={{ color: !isDemo ? '#3c5c2f' : '#8e9687' }} />
+            <span>Real Workspace</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('demo')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '4px 10px',
+              fontSize: '11px',
+              fontWeight: isDemo ? 700 : 500,
+              borderRadius: '16px',
+              border: 'none',
+              background: isDemo ? '#3c5c2f' : 'transparent',
+              color: isDemo ? '#fff' : '#727a6c',
+              boxShadow: isDemo ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+            title="Switch to Demo Workspace (deterministic synthetic dataset)"
+          >
+            <Sparkles size={12} style={{ color: isDemo ? '#fde68a' : '#8e9687' }} />
+            <span>Demo Workspace</span>
+          </button>
+        </div>
+
         {/* Refresh Data */}
         <button
           type="button"

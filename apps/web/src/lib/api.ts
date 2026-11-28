@@ -9,6 +9,8 @@ import {
   BacktestSummary,
   SeriesStatus,
 } from './types';
+import { isDemoMode } from './demo';
+import * as demoApi from './demo/demoApi';
 
 // The Vercel project routes /api/* to the API service. Set this only for a
 // separately hosted/local API; leave unset in Vercel so requests use the
@@ -104,26 +106,31 @@ function normalizeParity(raw: any): LandedCostParity | null {
 }
 
 export async function fetchHealth() {
+  if (isDemoMode()) return demoApi.demoFetchHealth();
   const res = await fetch(`${BASE_URL}/health`);
   return handleResponse<{ status: string; git_sha: string | null }>(res);
 }
 
 export async function fetchBootstrap() {
+  if (isDemoMode()) return demoApi.demoFetchBootstrap();
   const res = await fetch(`${BASE_URL}/bootstrap`);
   return handleResponse<any>(res);
 }
 
 export async function fetchRecommendation(): Promise<RecommendationData> {
+  if (isDemoMode()) return demoApi.demoFetchRecommendation();
   const res = await fetch(`${BASE_URL}/recommendations/latest`);
   return normalizeRecommendation(await handleResponse<any>(res));
 }
 
 export async function fetchForecast(target = 'DOM_SOY_BENCH'): Promise<ForecastData> {
+  if (isDemoMode()) return demoApi.demoFetchForecast(target);
   const res = await fetch(`${BASE_URL}/forecast/latest?target=${encodeURIComponent(target)}`);
   return normalizeForecast(await handleResponse<any>(res));
 }
 
 export async function triggerForecast(target = 'DOM_SOY_BENCH'): Promise<ForecastData> {
+  if (isDemoMode()) return demoApi.demoTriggerForecast(target);
   const res = await fetch(`${BASE_URL}/forecast/runs`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -133,11 +140,13 @@ export async function triggerForecast(target = 'DOM_SOY_BENCH'): Promise<Forecas
 }
 
 export async function fetchLandedCostCompare(): Promise<LandedCostParity | null> {
+  if (isDemoMode()) return demoApi.demoFetchLandedCostCompare();
   const res = await fetch(`${BASE_URL}/landed-cost/compare`);
   return normalizeParity(await handleResponse<any>(res));
 }
 
 export async function fetchDecisions(): Promise<DecisionRecord[]> {
+  if (isDemoMode()) return demoApi.demoFetchDecisions();
   const res = await fetch(`${BASE_URL}/decisions`);
   return handleResponse<DecisionRecord[]>(res);
 }
@@ -149,6 +158,7 @@ export async function submitDecision(payload: {
   decided_by?: string;
   modified_quantities_t?: Record<string, any>;
 }): Promise<DecisionRecord> {
+  if (isDemoMode()) return demoApi.demoSubmitDecision(payload);
   const res = await fetch(`${BASE_URL}/decisions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -158,22 +168,26 @@ export async function submitDecision(payload: {
 }
 
 export async function fetchDataStatus(): Promise<SeriesStatus[]> {
+  if (isDemoMode()) return demoApi.demoFetchDataStatus();
   const res = await fetch(`${BASE_URL}/data/status`);
   const data = await handleResponse<any>(res);
   return data.items || data || [];
 }
 
 export async function fetchSeasonality(): Promise<any> {
+  if (isDemoMode()) return demoApi.demoFetchSeasonality();
   const res = await fetch(`${BASE_URL}/analysis/seasonality`);
   return handleResponse<any>(res);
 }
 
 export async function fetchSettings(): Promise<SettingsData> {
+  if (isDemoMode()) return demoApi.demoFetchSettings();
   const res = await fetch(`${BASE_URL}/settings`);
   return handleResponse<SettingsData>(res);
 }
 
 export async function saveSettings(payload: SettingsData): Promise<SettingsData> {
+  if (isDemoMode()) return demoApi.demoSaveSettings(payload);
   const res = await fetch(`${BASE_URL}/settings`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -183,16 +197,19 @@ export async function saveSettings(payload: SettingsData): Promise<SettingsData>
 }
 
 export async function fetchSettingsVersions(): Promise<any[]> {
+  if (isDemoMode()) return demoApi.demoFetchSettingsVersions();
   const res = await fetch(`${BASE_URL}/settings/versions`);
   return handleResponse<any[]>(res);
 }
 
 export async function fetchBacktestSummary(): Promise<BacktestSummary> {
+  if (isDemoMode()) return demoApi.demoFetchBacktestSummary();
   const res = await fetch(`${BASE_URL}/backtest/summary`);
   return handleResponse<BacktestSummary>(res);
 }
 
 export async function runBacktest(): Promise<any> {
+  if (isDemoMode()) return demoApi.demoRunBacktest();
   const res = await fetch(`${BASE_URL}/backtests`, { method: 'POST' });
   return handleResponse<any>(res);
 }
@@ -207,6 +224,7 @@ export async function runScenario(scenarioPayload: {
   ocean_freight_usd_per_t?: number;
   customs_duty_pct?: number;
 }): Promise<any> {
+  if (isDemoMode()) return demoApi.demoRunScenario(scenarioPayload);
   const res = await fetch(`${BASE_URL}/scenarios/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -216,12 +234,14 @@ export async function runScenario(scenarioPayload: {
 }
 
 export async function fetchSavedScenarios(): Promise<any[]> {
+  if (isDemoMode()) return demoApi.demoFetchSavedScenarios();
   const res = await fetch(`${BASE_URL}/scenarios`);
   const data = await handleResponse<any>(res);
   return data.items || [];
 }
 
 export async function saveScenario(payload: { name: string; description?: string; overrides: any }): Promise<any> {
+  if (isDemoMode()) return demoApi.demoSaveScenario(payload);
   const res = await fetch(`${BASE_URL}/scenarios`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -231,17 +251,20 @@ export async function saveScenario(payload: { name: string; description?: string
 }
 
 export async function deleteScenario(id: string): Promise<any> {
+  if (isDemoMode()) return demoApi.demoDeleteScenario(id);
   const res = await fetch(`${BASE_URL}/scenarios/${id}`, { method: 'DELETE' });
   return handleResponse<any>(res);
 }
 
 export async function fetchUploads(): Promise<UploadRecord[]> {
+  if (isDemoMode()) return demoApi.demoFetchUploads();
   const res = await fetch(`${BASE_URL}/uploads`);
   const data = await handleResponse<{ items: UploadRecord[]; total: number }>(res);
   return data.items || [];
 }
 
 export async function validateUploadCSV(file: File, kind: string): Promise<UploadValidationResult> {
+  if (isDemoMode()) return demoApi.demoValidateUploadCSV(file, kind);
   const formData = new FormData();
   formData.append('file', file);
   formData.append('kind', kind);
@@ -254,6 +277,7 @@ export async function validateUploadCSV(file: File, kind: string): Promise<Uploa
 }
 
 export async function uploadCSV(file: File, kind: string, mode = 'partial'): Promise<UploadRecord> {
+  if (isDemoMode()) return demoApi.demoUploadCSV(file, kind, mode);
   const formData = new FormData();
   formData.append('file', file);
   formData.append('kind', kind);
@@ -274,6 +298,7 @@ export async function addManualObservation(payload: {
   location_name?: string;
   note?: string;
 }): Promise<any> {
+  if (isDemoMode()) return demoApi.demoAddManualObservation(payload);
   const res = await fetch(`${BASE_URL}/series/${payload.seriesId}/observations`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -289,6 +314,7 @@ export async function addManualObservation(payload: {
 }
 
 export async function fetchCurrentUser(userId?: string): Promise<any> {
+  if (isDemoMode()) return demoApi.demoFetchCurrentUser(userId);
   const query = userId ? `?user_id=${encodeURIComponent(userId)}` : '';
   const res = await fetch(`${BASE_URL}/me${query}`);
   return handleResponse<any>(res);
@@ -301,6 +327,7 @@ export async function syncUserProfile(payload: {
   role?: string;
   organization?: string;
 }): Promise<any> {
+  if (isDemoMode()) return demoApi.demoSyncUserProfile(payload);
   const res = await fetch(`${BASE_URL}/profile`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -310,6 +337,7 @@ export async function syncUserProfile(payload: {
 }
 
 export async function fetchAuditLog(limit = 50): Promise<any[]> {
+  if (isDemoMode()) return demoApi.demoFetchAuditLog(limit);
   const res = await fetch(`${BASE_URL}/audit-log?limit=${limit}`);
   const data = await handleResponse<any>(res);
   return data.items || [];

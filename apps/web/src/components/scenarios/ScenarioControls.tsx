@@ -16,6 +16,14 @@ interface ScenarioControlsProps {
   setCrushShock: (v: number) => void;
   impLeadWeeks: number;
   setImpLeadWeeks: (v: number) => void;
+  freightShock?: number;
+  setFreightShock?: (v: number) => void;
+  dutyPct?: number;
+  setDutyPct?: (v: number) => void;
+  storageCostShock?: number;
+  setStorageCostShock?: (v: number) => void;
+  supplierDelayWeeks?: number;
+  setSupplierDelayWeeks?: (v: number) => void;
   running: boolean;
   onReset: () => void;
   onRun: () => void;
@@ -32,6 +40,14 @@ export function ScenarioControls({
   setCrushShock,
   impLeadWeeks,
   setImpLeadWeeks,
+  freightShock = 0,
+  setFreightShock,
+  dutyPct = 45,
+  setDutyPct,
+  storageCostShock = 0,
+  setStorageCostShock,
+  supplierDelayWeeks = 0,
+  setSupplierDelayWeeks,
   running,
   onReset,
   onRun,
@@ -39,8 +55,8 @@ export function ScenarioControls({
   return (
     <Card
       title="What-If Operational Stress Testing"
-      eyebrow="MATHEMATICAL MILP SIMULATOR · REAL CALCULATIONS"
-      intro="Calculates actual procurement allocations by adjusting price curves, FX parity, lead times, and factory consumption through the PuLP linear program."
+      eyebrow="MATHEMATICAL MILP SIMULATOR · REAL-TIME SENSITIVITY"
+      intro="Adjust key commercial drivers to stress test the procurement portfolio. Charts and landed cost parity recalculate in real-time."
       actions={
         <div style={{ display: 'flex', gap: '8px' }}>
           <Button variant="secondary" size="sm" onClick={onReset} icon={RotateCcw}>
@@ -61,78 +77,120 @@ export function ScenarioControls({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: '14px',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '16px',
           margin: '16px 0 6px',
         }}
       >
-        <div className="form-group">
-          <label className="form-label">DOMESTIC SPOT SHOCK</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              className="form-input tabular-nums"
-              type="number"
-              value={domShock}
-              onChange={(e) => setDomShock(Number(e.target.value))}
-            />
-            <span style={{ fontSize: '11px', fontWeight: 600 }}>%</span>
+        {/* 1. Exchange Rate */}
+        <div className="form-group" style={{ background: '#fafbf8', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e7e9df' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="form-label" style={{ margin: 0 }}>EXCHANGE RATE (USD/INR)</label>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#3c5c2f' }}>{usdShock > 0 ? `+${usdShock}%` : `${usdShock}%`}</span>
           </div>
-          <span className="form-hint">e.g. +15% Mandi surge</span>
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">CBOT INTERNATIONAL SHOCK</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              className="form-input tabular-nums"
-              type="number"
-              value={cbotShock}
-              onChange={(e) => setCbotShock(Number(e.target.value))}
-            />
-            <span style={{ fontSize: '11px', fontWeight: 600 }}>%</span>
-          </div>
-          <span className="form-hint">e.g. -5% global price</span>
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">USD / INR EXCHANGE SHOCK</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              className="form-input tabular-nums"
-              type="number"
-              value={usdShock}
-              onChange={(e) => setUsdShock(Number(e.target.value))}
-            />
-            <span style={{ fontSize: '11px', fontWeight: 600 }}>%</span>
-          </div>
-          <span className="form-hint">e.g. Rupee depreciation</span>
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">CRUSH DEMAND SURGE</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              className="form-input tabular-nums"
-              type="number"
-              value={crushShock}
-              onChange={(e) => setCrushShock(Number(e.target.value))}
-            />
-            <span style={{ fontSize: '11px', fontWeight: 600 }}>%</span>
-          </div>
-          <span className="form-hint">e.g. +10% plant crush</span>
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">IMPORT LEAD TIME (WEEKS)</label>
           <input
-            className="form-input tabular-nums"
-            type="number"
-            min="1"
-            max="12"
-            value={impLeadWeeks}
-            onChange={(e) => setImpLeadWeeks(Number(e.target.value))}
+            type="range"
+            min="-15"
+            max="25"
+            step="1"
+            value={usdShock}
+            onChange={(e) => setUsdShock(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#4f6b3e' }}
           />
-          <span className="form-hint">Port congestion delay</span>
+          <span className="form-hint">Baseline ₹84.20 → ₹{(84.2 * (1 + usdShock / 100)).toFixed(2)}</span>
+        </div>
+
+        {/* 2. Demand */}
+        <div className="form-group" style={{ background: '#fafbf8', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e7e9df' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="form-label" style={{ margin: 0 }}>PLANT CRUSH DEMAND</label>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#3c5c2f' }}>{crushShock > 0 ? `+${crushShock}%` : `${crushShock}%`}</span>
+          </div>
+          <input
+            type="range"
+            min="-30"
+            max="40"
+            step="1"
+            value={crushShock}
+            onChange={(e) => setCrushShock(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#4f6b3e' }}
+          />
+          <span className="form-hint">Crush rate: {Math.round(650 * (1 + crushShock / 100))} t / week</span>
+        </div>
+
+        {/* 3. Freight */}
+        <div className="form-group" style={{ background: '#fafbf8', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e7e9df' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="form-label" style={{ margin: 0 }}>OCEAN FREIGHT</label>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#8b5c20' }}>{freightShock > 0 ? `+${freightShock}%` : `${freightShock}%`}</span>
+          </div>
+          <input
+            type="range"
+            min="-30"
+            max="50"
+            step="5"
+            value={freightShock}
+            onChange={(e) => setFreightShock?.(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#8b5c20' }}
+          />
+          <span className="form-hint">Freight: ${(54 * (1 + freightShock / 100)).toFixed(0)} / t</span>
+        </div>
+
+        {/* 4. Duty */}
+        <div className="form-group" style={{ background: '#fafbf8', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e7e9df' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="form-label" style={{ margin: 0 }}>CUSTOMS IMPORT DUTY</label>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#a54c39' }}>{dutyPct}%</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="60"
+            step="5"
+            value={dutyPct}
+            onChange={(e) => setDutyPct?.(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#a54c39' }}
+          />
+          <span className="form-hint">Statutory BCD + Agri Cess</span>
+        </div>
+
+        {/* 5. Storage Cost */}
+        <div className="form-group" style={{ background: '#fafbf8', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e7e9df' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="form-label" style={{ margin: 0 }}>STORAGE & HOLDING COST</label>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#555d4e' }}>{storageCostShock > 0 ? `+${storageCostShock}%` : `${storageCostShock}%`}</span>
+          </div>
+          <input
+            type="range"
+            min="-20"
+            max="40"
+            step="5"
+            value={storageCostShock}
+            onChange={(e) => setStorageCostShock?.(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#555d4e' }}
+          />
+          <span className="form-hint">Silo holding & demurrage rate</span>
+        </div>
+
+        {/* 6. Supplier Delay */}
+        <div className="form-group" style={{ background: '#fafbf8', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e7e9df' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <label className="form-label" style={{ margin: 0 }}>SUPPLIER DELAY / LEAD TIME</label>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#3c5c2f' }}>+{supplierDelayWeeks} wks</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="6"
+            step="1"
+            value={supplierDelayWeeks}
+            onChange={(e) => {
+              setSupplierDelayWeeks?.(Number(e.target.value));
+              setImpLeadWeeks(5 + Number(e.target.value));
+            }}
+            style={{ width: '100%', accentColor: '#3c5c2f' }}
+          />
+          <span className="form-hint">Total Lead Time: {5 + supplierDelayWeeks} weeks</span>
         </div>
       </div>
     </Card>

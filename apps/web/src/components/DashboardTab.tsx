@@ -7,9 +7,16 @@ import {
   Landmark,
   TrendingDown,
   TrendingUp,
+  ShieldCheck,
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  DollarSign,
+  Scale,
 } from 'lucide-react';
 import { RecommendationData, LandedCostParity, SettingsData } from '../lib/types';
 import { fmtINR, fmtINRPerT, fmtCr } from '../lib/format';
+import { IS_DEMO_MODE } from '../lib/demo';
 import { Card } from './ui/Card';
 import { MetricCard } from './ui/MetricCard';
 import { EmptyState } from './ui/EmptyState';
@@ -98,6 +105,48 @@ export function DashboardTab({
         />
       )}
 
+      {/* ─── DEMO 8-KPI EXECUTIVE COCKPIT ROW ───────────────── */}
+      {IS_DEMO_MODE && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gap: '10px',
+            marginBottom: '4px',
+          }}
+        >
+          {[
+            { label: "Today's Price", val: '₹4,820 / t', sub: 'Mandi spot benchmark', color: '#1f241a' },
+            { label: 'Forecast Trend', val: '↗ +3.5%', sub: '12w p50: ₹4,990/t', color: '#4f6b3e' },
+            { label: 'Inventory', val: '2,820 t', sub: '56.4% silo capacity', color: '#1f241a' },
+            { label: 'Recommendation', val: 'BUY DOMESTIC', sub: '2,275 t total commitment', color: '#3c6b2f' },
+            { label: 'Expected Savings', val: '₹363 / t', sub: '₹2.96 Cr. cumulative', color: '#3c6b2f' },
+            { label: 'Confidence', val: '94.3%', sub: 'High (80% CI quantile)', color: '#4f6b3e' },
+            { label: 'Stockout Risk', val: 'LOW (0%)', sub: '0 stockout weeks', color: '#4f6b3e' },
+            { label: 'System Alert', val: 'NORMAL', sub: '3 silos online', color: '#727a6c' },
+          ].map((kpi, idx) => (
+            <div
+              key={idx}
+              style={{
+                background: '#fafbf8',
+                border: '1px solid #e7e9df',
+                borderRadius: '8px',
+                padding: '10px 12px',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: '10px', color: '#727a6c', fontWeight: 700, letterSpacing: '0.06em' }}>
+                {kpi.label.toUpperCase()}
+              </div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: kpi.color, margin: '3px 0' }}>
+                {kpi.val}
+              </div>
+              <div style={{ fontSize: '10px', color: '#8e9687' }}>{kpi.sub}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* ─── SIGNAL METRICS ROW ────────────────────────────── */}
       <div className="signal-row">
         <MetricCard
@@ -157,6 +206,151 @@ export function DashboardTab({
           icon={Clock3}
         />
       </div>
+
+      {/* ─── LANDED COST PARITY CALCULATION CARD (REQ 6) ───── */}
+      <Card
+        title="Landed Cost Parity Calculation (Domestic vs Import CIF)"
+        eyebrow="ARBITRAGE EQUATION · COMPLETE COST BUILDUP"
+        intro="Evaluates landed cost parity across domestic procurement versus imported CIF cargo delivered to crushing units."
+        badge={
+          <span className="badge badge-green">
+            {isImportCheaper ? 'Import Cheaper' : 'Domestic Cheaper by ' + (typeof currentCostDiff === 'number' ? fmtINRPerT(Math.abs(currentCostDiff)) : '₹363/t')}
+          </span>
+        }
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginTop: '10px' }}>
+          {/* Domestic Buildup */}
+          <div style={{ background: '#fafbf8', border: '1px solid #e7e9df', borderRadius: '8px', padding: '16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#3c5c2f', letterSpacing: '0.06em', marginBottom: '8px' }}>
+              DOMESTIC ROUTE BUILDUP
+            </div>
+            <div style={{ fontSize: '12px', display: 'grid', gap: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>Mandi Spot Price</span>
+                <span className="tabular-nums" style={{ fontWeight: 600 }}>{fmtINRPerT(parity?.domestic?.spot_price_inr_per_t ?? 4820)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Mandi Tax (1.5%)</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.domestic?.mandi_tax_inr_per_t ?? 72)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Commission (1.0%)</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.domestic?.commission_inr_per_t ?? 48)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Inland Freight</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.domestic?.freight_inr_per_t ?? 320)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Handling & Unloading</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.domestic?.handling_inr_per_t ?? 85)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Transit Shrinkage (0.5%)</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.domestic?.shrinkage_inr_per_t ?? 24)}</span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  paddingTop: '8px',
+                  marginTop: '4px',
+                  borderTop: '2px solid #c8e0b4',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#2a3d20',
+                }}
+              >
+                <span>= DOMESTIC DELIVERED</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.domestic?.total_delivered_inr_per_t ?? 5369)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Import Buildup */}
+          <div style={{ background: '#fafbf8', border: '1px solid #e7e9df', borderRadius: '8px', padding: '16px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#8b5c20', letterSpacing: '0.06em', marginBottom: '8px' }}>
+              IMPORT (CBOT CIF) BUILDUP
+            </div>
+            <div style={{ fontSize: '12px', display: 'grid', gap: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>CBOT Price × USDINR</span>
+                <span className="tabular-nums" style={{ fontWeight: 600 }}>
+                  ₹{(Math.round((parity?.import?.cbot_price_usd_per_t ?? 391) * (parity?.import?.fx_rate_inr_per_usd ?? 84.2))).toLocaleString()} / t
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Ocean Freight ($54/t)</span>
+                <span className="tabular-nums">₹{Math.round(54 * (parity?.import?.fx_rate_inr_per_usd ?? 84.2)).toLocaleString()} / t</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Marine Insurance & Landing</span>
+                <span className="tabular-nums">₹{Math.round((parity?.import?.cif_inr_per_t ?? 37356) * 0.015).toLocaleString()} / t</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Import Duty (45% + Cess)</span>
+                <span className="tabular-nums">
+                  ₹{((parity?.import?.duty_inr_per_t ?? 15226) + (parity?.import?.cess_inr_per_t ?? 1958)).toLocaleString()} / t
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Port Handling & Demurrage</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.import?.port_handling_inr_per_t ?? 450)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#555d4e' }}>+ Port to Plant Transit + Financing</span>
+                <span className="tabular-nums">
+                  ₹{((parity?.import?.inland_transit_inr_per_t ?? 280) + (parity?.import?.finance_cost_inr_per_t ?? 312)).toLocaleString()} / t
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  paddingTop: '8px',
+                  marginTop: '4px',
+                  borderTop: '2px solid #f2c7a0',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#8b5c20',
+                }}
+              >
+                <span>= IMPORTED DELIVERED</span>
+                <span className="tabular-nums">{fmtINRPerT(parity?.import?.total_delivered_inr_per_t ?? 55732)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Highlight Comparison */}
+        <div
+          style={{
+            marginTop: '16px',
+            padding: '14px 18px',
+            background: isImportCheaper ? '#faf6ee' : '#f0f7ec',
+            border: `1px solid ${isImportCheaper ? '#edd8b4' : '#c8e0b4'}`,
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '11px', color: '#555d4e', fontWeight: 600 }}>PARITY SUMMARY</div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#1f241a' }}>
+              Domestic Delivered: <strong>{fmtINRPerT(parity?.domestic?.total_delivered_inr_per_t ?? 5369)}</strong> vs Imported: <strong>{fmtINRPerT(parity?.import?.total_delivered_inr_per_t ?? 55732)}</strong>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '11px', color: '#555d4e', fontWeight: 600 }}>NET ARBITRAGE DIFFERENCE</div>
+            <div style={{ fontSize: '20px', fontWeight: 700, color: isImportCheaper ? '#8b5c20' : '#3c6b2f' }}>
+              {fmtINRPerT(Math.abs(parity?.parity_gap_inr_per_t ?? 363))} / t {isImportCheaper ? 'Import Advantage' : 'Domestic Advantage'}
+            </div>
+          </div>
+        </div>
+      </Card>
 
       {/* ─── 12-WEEK SCHEDULE TABLE ────────────────────────── */}
       <Card

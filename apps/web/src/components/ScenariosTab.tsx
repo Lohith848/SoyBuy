@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { runScenario, saveScenario, fetchSavedScenarios } from '../lib/api';
 import { RecommendationData, SettingsData } from '../lib/types';
 import { addNotification } from '../lib/notifications';
+import { IS_DEMO_MODE } from '../lib/demo';
+import { computeScenarioResult } from '../lib/demo/demoData';
+import { fmtINRPerT, fmtCr } from '../lib/format';
 import { ScenarioControls } from './scenarios/ScenarioControls';
 import { ScenarioResults } from './scenarios/ScenarioResults';
 import { EmptyState } from './ui/EmptyState';
 import { FlaskConical } from 'lucide-react';
+import { Card } from './ui/Card';
 
 interface ScenariosTabProps {
   baseRecommendation: RecommendationData | null;
@@ -20,10 +24,41 @@ export function ScenariosTab({ baseRecommendation, settings }: ScenariosTabProps
   const [usdShock, setUsdShock] = useState(5);
   const [crushShock, setCrushShock] = useState(10);
   const [impLeadWeeks, setImpLeadWeeks] = useState(settings?.imp_lead_time_weeks ?? 5);
+  const [freightShock, setFreightShock] = useState(0);
+  const [dutyPct, setDutyPct] = useState(45);
+  const [storageCostShock, setStorageCostShock] = useState(0);
+  const [supplierDelayWeeks, setSupplierDelayWeeks] = useState(0);
 
   const [running, setRunning] = useState(false);
   const [scenarioResult, setScenarioResult] = useState<any | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // In DEMO MODE: auto-compute result instantly whenever sliders change
+  useEffect(() => {
+    if (!IS_DEMO_MODE) return;
+    const result = computeScenarioResult({
+      fx_shock_pct: usdShock,
+      demand_shock_pct: crushShock,
+      freight_shock_pct: freightShock,
+      duty_pct: dutyPct,
+      storage_cost_shock_pct: storageCostShock,
+      supplier_delay_weeks: supplierDelayWeeks,
+    });
+    setScenarioResult({
+      plan_run_id: 'demo-scenario-live',
+      name: 'Live Scenario',
+      status: 'optimal',
+      total_spend_inr: result.total_12w_cost_inr,
+      total_tonnes: result.weekly_demand_t * 12,
+      avg_cost_inr_per_t: result.cheaper_route === 'domestic' ? result.domestic_total_inr_per_t : result.import_total_inr_per_t,
+      shortage_tonnes: 0,
+      plan_lines: [],
+      delta_vs_base_inr: result.delta_vs_base_inr,
+      delta_vs_base_pct: (result.delta_vs_base_inr / 102_934_950) * 100,
+      _scenarioResult: result,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [IS_DEMO_MODE, usdShock, crushShock, freightShock, dutyPct, storageCostShock, supplierDelayWeeks]);
 
   const scenarioName = 'Stress Test: Domestic Price Surge & FX Devaluation';
 
@@ -117,6 +152,14 @@ export function ScenariosTab({ baseRecommendation, settings }: ScenariosTabProps
         setCrushShock={setCrushShock}
         impLeadWeeks={impLeadWeeks}
         setImpLeadWeeks={setImpLeadWeeks}
+        freightShock={freightShock}
+        setFreightShock={setFreightShock}
+        dutyPct={dutyPct}
+        setDutyPct={setDutyPct}
+        storageCostShock={storageCostShock}
+        setStorageCostShock={setStorageCostShock}
+        supplierDelayWeeks={supplierDelayWeeks}
+        setSupplierDelayWeeks={setSupplierDelayWeeks}
         running={running}
         onReset={handleResetInputs}
         onRun={handleRunSimulation}

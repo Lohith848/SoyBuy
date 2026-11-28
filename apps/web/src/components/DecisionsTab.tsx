@@ -3,9 +3,12 @@
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import { DecisionRecord } from '../lib/types';
+import { IS_DEMO_MODE } from '../lib/demo';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
+import { DemoOptimizerPanel } from './demo/DemoOptimizerPanel';
+import { DemoRecommendationsGallery } from './demo/DemoRecommendationsGallery';
 
 interface DecisionsTabProps {
   decisions: DecisionRecord[];
@@ -30,11 +33,26 @@ export function DecisionsTab({
 
   return (
     <div style={{ display: 'grid', gap: '16px' }}>
+      {/* ─── DEMO OPTIMIZER PANEL ───────────────────────────── */}
+      {IS_DEMO_MODE && <DemoOptimizerPanel />}
+
+      {/* ─── DEMO RECOMMENDATION ARCHETYPES (REQ 10) ────────── */}
+      {IS_DEMO_MODE && (
+        <DemoRecommendationsGallery
+          onSelectAction={(actionType) => {
+            if (actionType === 'BUY NOW') onOpenDecisionModal('approve');
+            else if (actionType === 'INCREASE STOCK') onOpenDecisionModal('modify');
+            else if (actionType === 'WAIT') onOpenDecisionModal('reject');
+            else onOpenDecisionModal('modify');
+          }}
+        />
+      )}
+
       {/* ─── DECISION ACTIONS & SUMMARY ────────────────────── */}
       <Card
         title="Recorded Procurement Decisions"
         eyebrow="HUMAN-IN-THE-LOOP · GOVERNANCE LOG"
-        intro="Every human action taken on AI-recommended procurement orders is stored immutably in PostgreSQL. Decisions record the actor, timestamp, action type, and buyer operational rationale."
+        intro={`Every human action taken on AI-recommended procurement orders is stored immutably in PostgreSQL. Decisions record the actor, timestamp, action type, and buyer operational rationale.${IS_DEMO_MODE ? ' ⚠ DEMO SYNTHETIC DATA' : ''}`}
         actions={
           <div style={{ display: 'flex', gap: '8px' }}>
             <a
@@ -122,13 +140,12 @@ export function DecisionsTab({
                     </td>
                     <td>
                       <span
-                        className={`badge ${
-                          d.action === 'approve'
+                        className={`badge ${d.action === 'approve'
                             ? 'badge-green'
                             : d.action === 'modify'
-                            ? 'badge-amber'
-                            : 'badge-red'
-                        }`}
+                              ? 'badge-amber'
+                              : 'badge-red'
+                          }`}
                       >
                         {d.action ? d.action.toUpperCase() : 'PENDING'}
                       </span>
@@ -139,12 +156,12 @@ export function DecisionsTab({
                     <td className="tabular-nums">
                       {d.decided_at
                         ? new Date(d.decided_at).toLocaleString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
                         : '—'}
                     </td>
                     <td>{d.note || '—'}</td>
