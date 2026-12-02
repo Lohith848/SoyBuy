@@ -7,6 +7,8 @@
 
 Check out : https://soybuy.vercel.app/
 
+---
+
 
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%200.143-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014.2%20(App%20Router)-black?logo=next.js&logoColor=white)](https://nextjs.org/)
