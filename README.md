@@ -1,9 +1,8 @@
 # SoyBuy — Data-Driven Dynamic Soybean Procurement Strategy
 
 > **Decision Support System for Commercial Soybean Crushing Operations**  
-> **Problem Statement:** PS-035 | **Theme:** THEME-04 (AI/ML & Predictive Decision Support)  
+> **Problem :** AI/ML & Predictive Decision Support
 > **Target Enterprise:** ABT-CPD (Agri-Business Trading - Crush Plant Division)  
-> **Status:** Hackathon prototype (not production-deployed) | **License:** MIT
 
 Check out : https://soybuy.vercel.app/
 
